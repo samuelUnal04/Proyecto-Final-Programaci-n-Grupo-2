@@ -105,3 +105,52 @@ def calcular_constante_tiempo(R, E_r, A, d): #esta función recibe la resistenci
 resultado = calcular_constante_tiempo(1000, 2, 1, 0.01)
 esperado = 1.7708e-6
 print("Constante de tiempo obtenida:", resultado, "s -- Esperada:", esperado, "s")
+
+def sistema_variables():
+  V_de_fuente = 0
+  while V_de_fuente <= 0:
+    V_de_fuente = float(input("Ingresa el voltaje inicial en voltios: "))
+    if V_de_fuente <= 0:
+      print("El voltaje debe ser mayor a 0, vuelve a intentar: ")
+
+  R = 0
+  while R <= 0:
+    R = float(input("Ingresa la resistencia en ohms: "))
+    if R <= 0:
+      print("La resistencia debe ser mayor a 0, vuelve a intentar: ")
+
+  A = 0
+  while A <= 0:
+    A = float(input("Ingresa el area de las placas de tus materiales en metros cuadrados: "))
+    if A <= 0:
+      print("El area debe ser mayor a 0, vuelve a intentar: ")
+
+  d = 0
+  while d <= 0:
+    d = float(input("Ingresa la distancia entre las placas de tus materiales en metros: "))
+    if d <= 0:
+      print("La distancia debe ser mayor a 0, vuelve a intentar: ")
+
+  E_r = 0
+  while E_r <= 0:
+    E_r = float(input("Ingresa la constante de la resistencia de tu material: "))
+    if E_r <= 0:
+      print("La constante debe ser mayor a 0, vuelve a intentar: ")
+
+  M = 0
+  while M <= 0:
+    M = float(input("Ingresa la masa de la resistencia en kilogramos: "))
+    if M <= 0:
+      print("La masa debe ser mayor a 0, vuelve a intentar: ")
+
+  c = 0
+  while c <= 0:
+    c = float(input("Ingresa el calor de tu material: "))
+    if c <= 0:
+      print("El calor debe ser mayor a 0, vuelve a intentar: ")
+
+  T_actual = float(input("Ingresa la temperatura ambiente en grados centigrados:"))
+
+  print("Se guardaron tus datos")
+
+  return V_de_fuente, R, A, d, E_r, M, c, T_actual
