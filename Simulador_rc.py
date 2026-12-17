@@ -51,6 +51,57 @@ def calcular_modelo_del_circuito(V_de_fuente, V_actual, R, C): #esta funcion rec
   dV_dt = voltaje_real/(R*C)
   return dV_dt
 
+
 # Prueba calcular_modelo_del_circuito
 resultado = calcular_modelo_del_circuito(10, 0, 100, 0.01)
 print("dV/dt carga obtenido:", resultado, "V/s -- Esperado: 10.0 V/s")
+
+def voltaje_actualizado(V_de_fuente, V_actual, R, C, dt): #esta función recibe ambos voltajes, la resistencia, la capacitancia y la razón de cambio del tiempo, pues en la función anterior se obtiene la razón de cambio del voltaje, en esta función se obtiene el valor de ese nuevo voltaje
+  dV_dt = calcular_modelo_del_circuito(V_de_fuente, V_actual, R, C)
+  V_nuevo = V_actual + dV_dt*dt
+  return V_nuevo
+
+
+# Prueba voltaje_actualizado
+resultado = voltaje_actualizado(10, 0, 100, 0.01, 0.1)
+print("Voltaje carga obtenido:", resultado, "V -- Esperado: 1.0 V")
+
+def calcular_modelo_descarga(V_actual, R, C):
+  dV_dt = -V_actual/(R*C)
+  return dV_dt
+
+
+# Prueba calcular_modelo_descarga
+resultado = calcular_modelo_descarga(10, 100, 0.01)
+print("dV/dt descarga obtenido:", resultado, "V/s -- Esperado: -10.0 V/s")
+
+def voltaje_descarga(V_actual, R, C, dt):
+  dV_dt = calcular_modelo_descarga(V_actual, R, C)
+  V_nuevo = V_actual + dV_dt*dt
+  return V_nuevo
+
+
+# Prueba voltaje_descarga
+resultado = voltaje_descarga(10, 100, 0.01, 0.1)
+print("Voltaje descarga obtenido:", resultado, "V -- Esperado: 9.0 V")
+
+def calcular_capacitancia(E_r, A, d): # esta función recibe dos constantes, E_0 es fija y E_r depende de del material que se elija, tambien recibe el área de las placas de los materiales y la separación entre esas placas
+  constante = E_0 * E_r
+  capacitancia = (constante * A) / d
+  return capacitancia
+
+
+# Prueba calcular_capacitancia
+resultado = calcular_capacitancia(2, 1, 0.01)
+esperado = 1.7708e-9
+print("Capacitancia obtenida:", resultado, "F -- Esperada:", esperado, "F")
+
+def calcular_constante_tiempo(R, E_r, A, d): #esta función recibe la resistencia, E_r y el área y la distancia, calcula la capacitancia usando la función anterior y realiza la multiplicación para devolver la constante
+  C = calcular_capacitancia(E_r, A, d)
+  T = R*C
+  return T
+
+# Prueba calcular_constante_tiempo
+resultado = calcular_constante_tiempo(1000, 2, 1, 0.01)
+esperado = 1.7708e-6
+print("Constante de tiempo obtenida:", resultado, "s -- Esperada:", esperado, "s")
