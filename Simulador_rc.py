@@ -13,12 +13,6 @@ def temperatura_carcasa(T_actual, P, M, c, dt): # esta función  recibe la tempe
    dT_dt = P/(M*c)
    T_actual = T_actual + dT_dt*dt
    return T_actual
-  #para esta función usamos la fórmula que está en el punto 1 del documento pero sin pérdidas de calor
-
-def temperatura_carcasa(T_actual, P, M, c, dt): # esta función  recibe la temperatura actual de la carcasa, la potencia disipada de la funcion anterior, la masa de la resistencia en kg, el calor específico de la carcasa y el cambio del tiempo
-   dT_dt = P/(M*c)
-   T_actual = T_actual + dT_dt*dt
-   return T_actual
 
 # Prueba temperatura_carcasa
 resultado = temperatura_carcasa(20, 10, 2, 5, 1)
@@ -154,3 +148,211 @@ def sistema_variables():
   print("Se guardaron tus datos")
 
   return V_de_fuente, R, A, d, E_r, M, c, T_actual
+
+def mostrar_tabla(historial, intervalo): #esta funció recibe todo el historial de la simulación y también cada cuandos pasos mostrar una fila nueva de la tabla
+    print("Paso | Tiempo (s) | Etapa | Voltaje (V) | Corriente (A) | Potencia (W) | Temperatura (°C)")
+    for i in range(0, len(historial), intervalo):
+        fila = historial[i]
+        print(fila[0], "|", fila[1], "|", fila[2], "|", fila[3], "|", fila[4], "|", fila[5], "|", fila[6])
+    if (len(historial) - 1) % intervalo != 0:
+        fila = historial[len(historial) - 1]
+        print(fila[0], "|", fila[1], "|", fila[2], "|", fila[3], "|", fila[4], "|", fila[5], "|", fila[6])
+
+def mostrar_resumen(resultado): #esta función recibe los datos guardados de la simulación e imprime los datos con sus respectivas medidas
+    print("Capacitancia: ", resultado[1])
+    print("Constante de tiempo: ", resultado[2])
+    if resultado[3] == -1:
+        print("No se alcanzó el 63 % durante la carga.")
+    else:
+        print("Tiempo para llegar al 63 % (s): ", resultado[3])
+    if resultado[4] == -1:
+        print("No se alcanzó el 99 % durante la carga")
+    else:
+        print("Tiempo para llegar al 99 % (s): ", resultado[4])
+    if resultado[5] == -1:
+        print("La descarga no llegó al 1 % antes del límite de pasos")
+    else:
+        print("Duración de la descarga hasta el 1 %: ", resultado[5])
+        print("Voltaje mínimo en el recorrido: ", resultado[6])
+        print("Voltaje máximo en el recorrido: ", resultado[7])
+        print("Voltaje final: ", resultado[8])
+        print("Temperatura máxima: ", resultado[9])
+        print("Pasos de carga: ", resultado[11])
+        print("Pasos de descarga: ", resultado[12])
+        print("Estado térmico máximo: ", estado_temperatura(resultado[9]))
+def simulacion_circuito(V_de_fuente, R, A, d, E_r, M, c, T_actual): #esta función recibe los 8 parámetros principales del circuito y devuelve una lista con los resultados calculados, los tiempos de carga y el historial de carga y descarga
+    datos = [V_de_fuente, R, A, d, E_r, M, c, T_actual]
+    V_fuente = datos[0]
+    R = datos[1]
+    A = datos[2]
+    d = datos[3]
+    E_r = datos[4]
+    masa = datos[5]
+    calor = datos[6]
+    temperatura = datos[7]
+    C = calcular_capacitancia(E_r, A, d)
+    tau = calcular_constante_tiempo(R, E_r, A, d)
+    dt = tau / 20 #se divide entre 20 porque un capacitor se llena en 5 tau, esto genera una igualdad de proporción
+    limite_pasos = 200
+    V_actual = 0
+    tiempo = 0
+    paso_total = 0
+    paso_carga = 0
+    paso_descarga = 0
+    tiempo_63 = -1 #se usa -1 como bandera para saber si el circuito ya alcanzó el porcentaje requerido
+    tiempo_99 = -1#se usa -1 como bandera para saber si el circuito ya alcanzó el porcentaje requerido
+    tiempo_descarga = -1
+    voltaje_minimo = V_actual
+    voltaje_maximo = V_actual
+    temperatura_maxima = temperatura
+    historial = []
+    estado_anterior = estado_temperatura(temperatura)
+    if estado_anterior != "Temperatura normal":
+        print(estado_anterior, "en el paso", paso_total, "con", temperatura, "°C")
+    corriente = calcular_corriente(V_fuente, V_actual, R)
+    potencia = calcular_potencia(corriente * R, R)
+    historial.append([paso_total, tiempo, "Carga", V_actual, corriente, potencia, temperatura])
+
+    while V_actual < 0.99 * V_fuente and paso_carga < limite_pasos:
+        corriente = calcular_corriente(V_fuente, V_actual, R)
+        potencia = calcular_potencia(corriente * R, R)
+        V_actual = voltaje_actualizado(V_fuente, V_actual, R, C, dt)
+        temperatura = temperatura_carcasa(temperatura, potencia, masa, calor, dt)
+        tiempo = tiempo + dt
+        paso_total = paso_total + 1
+        paso_carga = paso_carga + 1
+        estado_actual = estado_temperatura(temperatura)
+        if estado_actual != estado_anterior:
+            print ("Se presentó ", estado_anterior, "en el paso ", paso_total, " con una temperatura de ", temperatura, " °C ")
+            estado_anterior = estado_actual
+        if V_actual >= 0.63 * V_fuente and tiempo_63 == -1:
+            tiempo_63 = tiempo
+        if V_actual >= 0.99 * V_fuente and tiempo_99 == -1:
+            tiempo_99 = tiempo
+        if V_actual > voltaje_maximo:
+            voltaje_maximo = V_actual
+        if temperatura > temperatura_maxima:
+            temperatura_maxima = temperatura
+        corriente = calcular_corriente(V_fuente, V_actual, R)
+        potencia = calcular_potencia(corriente * R, R)
+        historial.append([paso_total, tiempo, "Carga", V_actual, corriente, potencia, temperatura])
+
+    inicio_descarga = tiempo
+    if tiempo_99 != -1:
+        while V_actual > 0.01 * V_fuente and paso_descarga < limite_pasos:
+            corriente = calcular_corriente(0, V_actual, R)
+            potencia = calcular_potencia(corriente * R, R)
+            V_actual = voltaje_descarga(V_actual, R, C, dt)
+            temperatura = temperatura_carcasa(temperatura, potencia, masa, calor, dt)
+            tiempo = tiempo + dt
+            paso_total = paso_total + 1
+            paso_descarga = paso_descarga + 1
+            estado_actual = estado_temperatura(temperatura)
+            if estado_actual != estado_anterior:
+                print(estado_actual, "en el paso", paso_total, "con", temperatura, "°C")
+                estado_anterior = estado_actual
+            if V_actual < voltaje_minimo:
+                voltaje_minimo = V_actual
+            if temperatura > temperatura_maxima:
+                temperatura_maxima = temperatura
+            corriente = calcular_corriente(0, V_actual, R)
+            potencia = calcular_potencia(corriente * R, R)
+            historial.append([paso_total, tiempo, "Descarga", V_actual, corriente, potencia, temperatura])
+        if V_actual <= 0.01 * V_fuente:
+            tiempo_descarga = tiempo - inicio_descarga
+    else:
+        print("No se inició la descarga porque la carga no llegó al 99 %.")
+
+    resultado = [datos, C, tau, tiempo_63, tiempo_99, tiempo_descarga, voltaje_minimo, voltaje_maximo, V_actual, temperatura_maxima, historial, paso_carga, paso_descarga]
+    mostrar_tabla(historial, 10)
+    mostrar_resumen(resultado)
+    return resultado
+
+def comparacion_circuitos(resultados): #esta función muestra los datos de cada simulación para poder compararlos
+  if len(resultados) == 0:
+    print("No hay resultados para comparar")
+  else:
+    print("E_r -- Calor -- Constante -- Tiempo de carga a 63% -- Tiempo de carga a 99% -- Tiempo total -- Voltaje final -- Temperatura máxima")
+    i = 1
+    for j in resultados:
+      E_r = round(j[0][4], 2)
+      C = round(j[1], 2)
+      T = round(j[2], 2)
+      t_63 = round(j[3], 2)
+      t_99 = round(j[4], 2)
+      t = round(j[5], 2)
+      V_fin = round(j[6], 2)
+      T_max = round(j[7], 2)
+      print(i, "--", j[0], "--", j[1], "--", j[2], "--", j[3], "--", j[4], "--", j[5], "--", j[6], "--", j[7])
+      i += 1
+
+def probar(): #esta función se encarga de probar valores suministrados por la ia y imprime ok o error para verificar que las fórmulas estén bien
+    diferencia = calcular_capacitancia(2, 1, 0.01) - 1.7708e-9
+    if -1e-18 < diferencia < 1e-18:
+        print("OK: capacitancia")
+    else:
+        print("ERROR: capacitancia")
+    diferencia = calcular_constante_tiempo(1000, 2, 1, 0.01) - 1.7708e-6
+    if -1e-15 < diferencia < 1e-15:
+        print("OK: constante de tiempo")
+    else:
+        print("ERROR: constante de tiempo")
+    if calcular_corriente(10, 0, 1000) == 0.01:
+        print("OK: corriente inicial")
+    else:
+        print("ERROR: corriente inicial")
+    if calcular_potencia(10, 1000) == 0.1:
+        print("OK: potencia")
+    else:
+        print("ERROR: potencia")
+    if voltaje_actualizado(10, 0, 1000, 0.001, 0.05) == 0.5:
+        print("OK: paso de carga")
+    else:
+        print("ERROR: paso de carga")
+    if voltaje_descarga(10, 1000, 0.001, 0.05) == 9.5:
+        print("OK: paso de descarga")
+    else:
+        print("ERROR: paso de descarga")
+    if temperatura_carcasa(20, 10, 2, 5, 1) == 21:
+        print("OK: temperatura")
+    else:
+        print("ERROR: temperatura")
+
+def menu(): #esta función muestra el menú principal con todas las opciones
+    datos = []
+    escenarios = []
+    resultado_actual = []
+    while True:
+        print("1. Ingresar parámetros")
+        print("2. Simular carga y descarga")
+        print("3. Guardar la última simulación")
+        print("4. Comparar escenarios")
+        print("5. Ejecutar pruebas")
+        print("6. Salir")
+        opcion = input("Elige una opción: ")
+        if opcion == "1":
+            datos = sistema_variables()
+            resultado_actual = []
+        elif opcion == "2":
+            if len(datos) == 0:
+                print("Primero ingresa los parámetros en la opción 1")
+            else:
+                resultado_actual = simulacion_circuito(datos[0], datos[1], datos[2], datos[3], datos[4], datos[5], datos[6], datos[7])
+        elif opcion == "3":
+            if len(resultado_actual) == 0:
+                print("Primero ejecuta una simulación en la opción 2")
+            else:
+                escenarios.append(resultado_actual)
+                print("Escenario", len(escenarios), "guardado en memoria")
+        elif opcion == "4":
+            comparacion_circuitos(escenarios)
+        elif opcion == "5":
+            probar()
+        elif opcion == "6":
+            print("Fin del programa")
+            return
+        else:
+            print("Opción no válida")
+
+
+menu()
